@@ -36,11 +36,12 @@ namespace SoldierGame.Gates
 
             Color color = type.IsBeneficial(value) ? ColorPalette.GateGood : ColorPalette.GateBad;
 
-            // Panel visual.
+            // Panel visual — emissive so it glows through the bloom.
             var panel = PrimitiveFactory.Create(PrimitiveType.Cube, "Panel", color, transform);
             panel.transform.localScale = new Vector3(width, 2.6f, 0.15f);
             panel.transform.localPosition = new Vector3(0f, 1.4f, 0f);
             _panelRenderer = panel.GetComponent<Renderer>();
+            PrimitiveFactory.SetMaterial(panel, MaterialCache.GetEmissive(color, 1.6f), castShadows: false);
 
             // Posts on each side to frame the gate.
             for (int side = -1; side <= 1; side += 2)

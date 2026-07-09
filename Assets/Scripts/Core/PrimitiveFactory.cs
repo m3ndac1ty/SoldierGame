@@ -28,12 +28,40 @@ namespace SoldierGame.Core
             if (rend != null)
             {
                 rend.sharedMaterial = MaterialCache.Get(color);
-                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                rend.receiveShadows = false;
+                // Cast + receive soft shadows for depth (the glossy look).
+                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                rend.receiveShadows = true;
             }
 
             if (parent != null) go.transform.SetParent(parent, false);
             return go;
+        }
+
+        /// <summary>Creates a self-illuminated primitive that blooms (bullets, effects, glowy props).</summary>
+        public static GameObject CreateGlow(PrimitiveType type, string name, Color color,
+            float emission = 2.5f, Transform parent = null)
+        {
+            var go = Create(type, name, color, parent);
+            var rend = go.GetComponent<Renderer>();
+            if (rend != null)
+            {
+                rend.sharedMaterial = MaterialCache.GetEmissive(color, emission);
+                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                rend.receiveShadows = false;
+            }
+            return go;
+        }
+
+        /// <summary>Overrides an object's material (and optionally disables its shadows).</summary>
+        public static void SetMaterial(GameObject go, Material mat, bool castShadows = true)
+        {
+            var rend = go.GetComponent<Renderer>();
+            if (rend == null) return;
+            rend.sharedMaterial = mat;
+            rend.shadowCastingMode = castShadows
+                ? UnityEngine.Rendering.ShadowCastingMode.On
+                : UnityEngine.Rendering.ShadowCastingMode.Off;
+            rend.receiveShadows = castShadows;
         }
 
         /// <summary>Creates a simple capsule "soldier" body as a child transform.</summary>

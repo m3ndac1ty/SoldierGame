@@ -18,12 +18,23 @@ namespace SoldierGame.Combat
         private float _travelled;
         private Action<Bullet> _onDespawn;
         private Rigidbody _rb;
+        private TrailRenderer _trail;
 
         /// <summary>Builds the runtime object (mesh, collider, rigidbody). Call once.</summary>
         public static Bullet Build()
         {
-            var go = PrimitiveFactory.Create(PrimitiveType.Sphere, "Bullet", ColorPalette.Bullet);
-            go.transform.localScale = Vector3.one * 0.22f;
+            var go = PrimitiveFactory.CreateGlow(PrimitiveType.Sphere, "Bullet", ColorPalette.Bullet, 4f);
+            go.transform.localScale = Vector3.one * 0.28f;
+
+            // Glowing tracer trail.
+            var trail = go.AddComponent<TrailRenderer>();
+            trail.time = 0.12f;
+            trail.startWidth = 0.22f;
+            trail.endWidth = 0f;
+            trail.numCapVertices = 2;
+            trail.material = MaterialCache.GetEmissive(ColorPalette.Bullet, 3f);
+            trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            trail.receiveShadows = false;
 
             var col = go.AddComponent<SphereCollider>();
             col.isTrigger = true;
@@ -43,11 +54,14 @@ namespace SoldierGame.Combat
         private void Awake()
         {
             _rb = GetComponent<Rigidbody>();
+            _trail = GetComponent<TrailRenderer>();
         }
 
         public void Fire(Vector3 origin, float speed, float damage, float maxDistance, Action<Bullet> onDespawn)
         {
             transform.position = origin;
+            // Clear the trail so a reused bullet doesn't streak from its last spot.
+            if (_trail != null) _trail.Clear();
             _speed = speed;
             _damage = damage;
             _maxDistance = maxDistance;

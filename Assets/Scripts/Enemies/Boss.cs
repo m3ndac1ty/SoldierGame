@@ -42,7 +42,7 @@ namespace SoldierGame.Enemies
             // Menacing "eyes" so it reads as a boss and not just a cube.
             for (int side = -1; side <= 1; side += 2)
             {
-                var eye = PrimitiveFactory.Create(PrimitiveType.Sphere, "Eye", ColorPalette.GateBad, root.transform);
+                var eye = PrimitiveFactory.CreateGlow(PrimitiveType.Sphere, "Eye", ColorPalette.GateBad, 4f, root.transform);
                 eye.transform.localScale = Vector3.one * 0.6f;
                 eye.transform.localPosition = new Vector3(side * 0.8f, 2.6f, -1.5f);
             }
@@ -98,7 +98,9 @@ namespace SoldierGame.Enemies
 
         private void HandleDied()
         {
+            EffectsManager.Instance?.HitStop(0.14f, 0.05f);
             EffectsManager.Instance?.SpawnExplosion(transform.position + Vector3.up * 1.75f, 5f, 0.8f);
+            EffectsManager.Instance?.SpawnBurst(transform.position + Vector3.up * 1.75f, ColorPalette.Boss, 40, 3f);
             OnDefeated?.Invoke();
             GameManager.Instance?.Win();
             Destroy(gameObject, 0.1f);

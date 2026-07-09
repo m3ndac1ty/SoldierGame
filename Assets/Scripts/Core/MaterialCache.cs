@@ -4,37 +4,85 @@ using UnityEngine;
 namespace SoldierGame.Core
 {
     /// <summary>
-    /// Creates and caches flat, bright materials by colour so we don't allocate a
-    /// new material per object. Uses an unlit shader for the clean hyper-casual look
-    /// and cheap mobile rendering (no per-pixel lighting).
+    /// Creates and caches materials for the glossy, vibrant look. Standard (lit)
+    /// materials so surfaces catch the key light and soft shadows; an emissive
+    /// variant pushes colour above 1.0 so the camera's bloom makes gates, bullets,
+    /// coins and explosions glow. Materials are cached by key to avoid per-object
+    /// allocations (draws still batch by shared material).
     /// </summary>
     public static class MaterialCache
     {
-        private static readonly Dictionary<Color, Material> _cache = new Dictionary<Color, Material>();
-        private static Shader _shader;
-
-        private static Shader ResolveShader()
+        private struct Key
         {
-            if (_shader != null) return _shader;
-            // Prefer a cheap unlit shader; fall back to Standard if unavailable.
-            _shader = Shader.Find("Unlit/Color");
-            if (_shader == null) _shader = Shader.Find("Standard");
-            if (_shader == null) _shader = Shader.Find("Sprites/Default");
-            return _shader;
+            public Color color;
+            public float emission;   // 0 = matte, >0 = emissive multiplier
+            public float smoothness;
         }
 
-        public static Material Get(Color color)
-        {
-            if (_cache.TryGetValue(color, out var mat) && mat != null)
-                return mat;
+        private static readonly Dictionary<Key, Material> _cache = new Dictionary<Key, Material>();
+        private static Shader _standard;
+        private static Shader _unlit;
 
-            mat = new Material(ResolveShader()) { name = "Mat_" + color };
+        private static Shader Standard
+        {
+            get
+            {
+                if (_standard == null) _standard = Shader.Find("Standard");
+                if (_standard == null) _standard = Shader.Find("Unlit/Color");
+                return _standard;
+            }
+        }
+
+        private static Shader Unlit
+        {
+            get
+            {
+                if (_unlit == null) _unlit = Shader.Find("Unlit/Color");
+                if (_unlit == null) _unlit = Shader.Find("Standard");
+                return _unlit;
+            }
+        }
+
+        /// <summary>Matte, lit material of the given colour.</summary>
+        public static Material Get(Color color) => Build(color, 0f, 0.25f);
+
+        /// <summary>Slightly glossy lit material.</summary>
+        public static Material GetGlossy(Color color, float smoothness = 0.5f) => Build(color, 0f, smoothness);
+
+        /// <summary>Emissive material that blooms. emissionMul &gt; 1 recommended.</summary>
+        public static Material GetEmissive(Color color, float emissionMul = 2.2f) => Build(color, emissionMul, 0.2f);
+
+        /// <summary>Cheap unlit material (used for particles/effects that shouldn't be shaded).</summary>
+        public static Material GetUnlit(Color color)
+        {
+            var key = new Key { color = color, emission = -1f, smoothness = 0f };
+            if (_cache.TryGetValue(key, out var m) && m != null) return m;
+            m = new Material(Unlit) { name = "Unlit_" + color };
+            m.color = color;
+            _cache[key] = m;
+            return m;
+        }
+
+        private static Material Build(Color color, float emission, float smoothness)
+        {
+            var key = new Key { color = color, emission = emission, smoothness = smoothness };
+            if (_cache.TryGetValue(key, out var mat) && mat != null) return mat;
+
+            mat = new Material(Standard) { name = $"Mat_{color}_{emission}" };
             mat.color = color;
-            // If we ended up on Standard, keep it matte and slightly emissive so
-            // colours stay vivid without heavy lighting.
-            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.1f);
+
+            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", smoothness);
             if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0f);
-            _cache[color] = mat;
+
+            if (emission > 0f && mat.HasProperty("_EmissionColor"))
+            {
+                mat.EnableKeyword("_EMISSION");
+                mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+                // HDR emission (>1) so the bloom pass picks it up.
+                mat.SetColor("_EmissionColor", color * emission);
+            }
+
+            _cache[key] = mat;
             return mat;
         }
     }
