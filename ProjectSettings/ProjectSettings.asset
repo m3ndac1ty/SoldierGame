@@ -12,6 +12,7 @@ PlayerSettings:
   targetDevice: 2
   useOnDemandResources: 0
   accelerometerFrequency: 60
+  activeInputHandler: 2
   companyName: SoldierGame
   productName: SoldierGame
   defaultCursor: {fileID: 0}
