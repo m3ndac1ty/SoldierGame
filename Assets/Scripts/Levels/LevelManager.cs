@@ -1,5 +1,6 @@
 using UnityEngine;
 using SoldierGame.Core;
+using SoldierGame.Combat;
 using SoldierGame.Player;
 using SoldierGame.Squad;
 using SoldierGame.Gates;
